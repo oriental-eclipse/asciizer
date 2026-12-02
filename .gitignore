@@ -1,0 +1,19 @@
+# Build directories
+build-linux/
+build-win/
+build/
+
+# Binaries & object files
+*.o
+*.obj
+*.exe
+*.out
+
+# Generated test outputs
+tests/out_*
+*.asca
+*.bmp
+
+# Editor / OS
+.vscode/
+.DS_Store
