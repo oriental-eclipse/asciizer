@@ -26,3 +26,17 @@ void cliInitDefaults(CliConfig *config){
     config->charset = DEFAULT_CHARSET;
     config->loopCount = DEFAULT_LOOP_COUNT;
 }
+
+const char *cliOutputFormatName(OutputFormat format){
+    switch(format){
+        case FORMAT_ASCA: return "asca";
+        case FORMAT_BMP: return "bmp";
+        case FORMAT_GIF: return "gif";
+        case FORMAT_AUTO:
+        default: return "auto";
+    }
+}
+
+void cliPrintUsage(const char *progName){
+    
+}
