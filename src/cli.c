@@ -86,3 +86,58 @@ static bool strEqualsIgnoreCase(const char *a, const char *b){
 
     return *a == '\0' && *b == '\0';
 }
+
+static OutputFormat detectOutputFormatFromPath(const char *path){
+    if(!path){
+        return FORMAT_AUTO;
+    }
+
+    const char *slashFwd = strrchr(path, '/');
+    const char *slashBack = strrchr(path, '\\');
+    const char *baseName = path;
+
+    if(slashFwd && slashFwd + 1 > baseName){
+        baseName = slashFwd + 1;
+    }
+    if(slashBack && slashBack + 1 > baseName){
+        baseName = slashBack + 1;
+    }
+
+    const char *dot = strrchr(baseName, '.');
+    if(!dot || dot == baseName){
+        return FORMAT_AUTO;
+    }
+
+    const char *ext = dot + 1;
+    if(strEqualsIgnoreCase(ext, "asca")){
+        return FORMAT_ASCA;
+    }
+    if(strEqualsIgnoreCase(ext, "bmp")){
+        return FORMAT_BMP;
+    }
+    if(strEqualsIgnoreCase(ext, "gif")){
+        return FORMAT_GIF;
+    }
+
+    return FORMAT_AUTO;
+}
+
+static bool parseLongLongRange(const char *str, long long minVal, long long maxVal, long long *outVal){
+    if(!str || !outVal || str[0] == '\0' || isspace((unsigned char)str[0])){
+        return false;
+    }
+
+    errno = 0;
+    char *endPtr = NULL;
+    long long val = strtoll(str, &endPtr, 10);
+
+    if(errno != 0 || endPtr == str || *endPtr != '\0'){
+        return false;
+    }
+    if(val < minVal || val > maxVal){
+        return false;
+    }
+
+    *outVal = val;
+    return true;
+}
