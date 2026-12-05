@@ -38,5 +38,35 @@ const char *cliOutputFormatName(OutputFormat format){
 }
 
 void cliPrintUsage(const char *progName){
-    
+    const char *name = (progName && progName[0] != '\0') ? progName : "asciizer";
+
+    printf("Usage:\n");
+    printf("  %s -i <input> -o <output> [OPTIONS]\n", name);
+    printf("  %s -d <file.asca> [DISPLAY OPTIONS]\n", name);
+    printf("  %s --inspect <file.asca>\n", name);
+    printf("  %s --help | -?\n\n", name);
+
+    printf("Modes:\n");
+    printf("  -i, --input <path>        Input media (.jpg, .png, .gif, .mp4, .asca)\n");
+    printf("  -o, --output <path>       Output path (.asca, .bmp, .gif)\n");
+    printf("  -d, --display <path>      Display/play an .asca file in the terminal\n");
+    printf("  --inspect <path>          Validate and print .asca header metadata\n");
+    printf("  --help, -?                Show this help message and exit\n\n");
+
+    printf("Convert Options:\n");
+    printf("  -f, --format <fmt>        Override output format: asca | bmp | gif\n");
+    printf("  -w, --width <1..4096>     Target ASCII columns (default: %d)\n", DEFAULT_WIDTH);
+    printf("  -h, --height <1..4096>    Target ASCII rows (default: auto)\n");
+    printf("  -s, --scale <0.001..1.0>  Downscale factor (exclusive with -w/-h)\n");
+    printf("  -r, --fps <0.1..120.0>    Sampling or playback FPS (default: %.1f)\n", DEFAULT_FPS);
+    printf("  -b, --bpp <8|24>          Color depth: 8 (xterm-256) or 24 (RGB) (default: %d)\n", DEFAULT_BPP);
+    printf("  -e, --edge <0.0..4.0>     Sobel edge threshold; >= 4.0 disables (default: %.1f)\n", DEFAULT_EDGE_THRESHOLD);
+    printf("  -c, --char-ratio <r>      Char height/width ratio 0.25..4.0 (default: %.1f)\n", DEFAULT_CHAR_RATIO);
+    printf("  --bg <RRGGBB>             Hex background color (default: 000000)\n");
+    printf("  --charset <string>        Brightness-ordered ASCII ramp (min 2 printable chars)\n");
+    printf("  --frame <index>           0-based frame index for animated -> .bmp export\n\n");
+
+    printf("Display Options:\n");
+    printf("  -r, --fps <0.1..120.0>    Override animated playback FPS\n");
+    printf("  --loop <count>            Playback loops; 0 = infinite (default: %d)\n", DEFAULT_LOOP_COUNT);
 }
