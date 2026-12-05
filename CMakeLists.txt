@@ -8,6 +8,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 set(ASCIIZER_SOURCES
     src/main.c
     src/cli.c
+    src/third_party_impl.c
 )
 
 add_executable(asciizer ${ASCIIZER_SOURCES})
