@@ -355,3 +355,176 @@ static AppStatus validateConfig(CliConfig *config, bool hasConvertOnlyOpts, bool
 
     return APP_ERR_CLI;
 }
+
+AppStatus cliParseArgs(int argc, char *argv[], CliConfig *config){
+    if(!config){
+        return APP_ERR_CLI;
+    }
+
+    cliInitDefaults(config);
+
+    bool hasConvertOnlyOpts = false;
+    bool hasLoopOpt = false;
+
+    for(int i = 1; i < argc; i++){
+        const char *arg = argv[i];
+
+        if(strcmp(arg, "--help") == 0 || strcmp(arg, "-?") == 0){
+            config->mode = MODE_HELP;
+            return APP_OK;
+        }
+        else if(strcmp(arg, "-i") == 0 || strcmp(arg, "--input") == 0){
+            const char *val = requireArgValue(argc, argv, &i, arg);
+            if(!val || !setMode(config, MODE_CONVERT)){
+                return APP_ERR_CLI;
+            }
+            config->inputPath = val;
+        }
+        else if(strcmp(arg, "-o") == 0 || strcmp(arg, "--output") == 0){
+            const char *val = requireArgValue(argc, argv, &i, arg);
+            if(!val || !setMode(config, MODE_CONVERT)){
+                return APP_ERR_CLI;
+            }
+            config->outputPath = val;
+        }
+        else if(strcmp(arg, "-d") == 0 || strcmp(arg, "--display") == 0){
+            const char *val = requireArgValue(argc, argv, &i, arg);
+            if(!val || !setMode(config, MODE_DISPLAY)){
+                return APP_ERR_CLI;
+            }
+            config->inputPath = val;
+        }
+        else if(strcmp(arg, "--inspect") == 0){
+            const char *val = requireArgValue(argc, argv, &i, arg);
+            if(!val || !setMode(config, MODE_INSPECT)){
+                return APP_ERR_CLI;
+            }
+            config->inputPath = val;
+        }
+        else if(strcmp(arg, "-f") == 0 || strcmp(arg, "--format") == 0){
+            const char *val = requireArgValue(argc, argv, &i, arg);
+            if(!val || !parseOutputFormat(val, &config->outputFormat)){
+                fprintf(stderr, "Error: Invalid format for '%s' (expected asca, bmp, or gif).\n", arg);
+                return APP_ERR_CLI;
+            }
+            hasConvertOnlyOpts = true;
+        }
+        else if(strcmp(arg, "-w") == 0 || strcmp(arg, "--width") == 0){
+            const char *val = requireArgValue(argc, argv, &i, arg);
+            long long num = 0;
+            if(!val || !parseLongLongRange(val, 1, MAX_GRID_DIM, &num)){
+                fprintf(stderr, "Error: Invalid width for '%s' (expected 1..%d).\n", arg, MAX_GRID_DIM);
+                return APP_ERR_CLI;
+            }
+            config->width = (uint16_t)num;
+            config->widthSet = true;
+            hasConvertOnlyOpts = true;
+        }
+        else if(strcmp(arg, "-h") == 0 || strcmp(arg, "--height") == 0){
+            const char *val = requireArgValue(argc, argv, &i, arg);
+            long long num = 0;
+            if(!val || !parseLongLongRange(val, 1, MAX_GRID_DIM, &num)){
+                fprintf(stderr, "Error: Invalid height for '%s' (expected 1..%d).\n", arg, MAX_GRID_DIM);
+                return APP_ERR_CLI;
+            }
+            config->height = (uint16_t)num;
+            config->heightSet = true;
+            hasConvertOnlyOpts = true;
+        }
+        else if(strcmp(arg, "-s") == 0 || strcmp(arg, "--scale") == 0){
+            const char *val = requireArgValue(argc, argv, &i, arg);
+            float fval = 0.0f;
+            if(!val || !parseFloatRange(val, 0.001f, 1.0f, &fval)){
+                fprintf(stderr, "Error: Invalid scale for '%s' (expected 0.001..1.0).\n", arg);
+                return APP_ERR_CLI;
+            }
+            config->scale = fval;
+            config->scaleSet = true;
+            hasConvertOnlyOpts = true;
+        }
+        else if(strcmp(arg, "-r") == 0 || strcmp(arg, "--fps") == 0){
+            const char *val = requireArgValue(argc, argv, &i, arg);
+            float fval = 0.0f;
+            if(!val || !parseFloatRange(val, 0.1f, 120.0f, &fval)){
+                fprintf(stderr, "Error: Invalid FPS for '%s' (expected 0.1..120.0).\n", arg);
+                return APP_ERR_CLI;
+            }
+            config->fps = fval;
+            config->fpsSet = true;
+        }
+        else if(strcmp(arg, "-b") == 0 || strcmp(arg, "--bpp") == 0){
+            const char *val = requireArgValue(argc, argv, &i, arg);
+            long long num = 0;
+            if(!val || !parseLongLongRange(val, 8, 24, &num) || (num != 8 && num != 24)){
+                fprintf(stderr, "Error: Invalid color depth for '%s' (expected 8 or 24).\n", arg);
+                return APP_ERR_CLI;
+            }
+            config->bpp = (uint8_t)num;
+            hasConvertOnlyOpts = true;
+        }
+        else if(strcmp(arg, "-e") == 0 || strcmp(arg, "--edge") == 0){
+            const char *val = requireArgValue(argc, argv, &i, arg);
+            float fval = 0.0f;
+            if(!val || !parseFloatRange(val, 0.0f, 4.0f, &fval)){
+                fprintf(stderr, "Error: Invalid edge threshold for '%s' (expected 0.0..4.0).\n", arg);
+                return APP_ERR_CLI;
+            }
+            config->edgeThreshold = fval;
+            hasConvertOnlyOpts = true;
+        }
+        else if(strcmp(arg, "-c") == 0 || strcmp(arg, "--char-ratio") == 0){
+            const char *val = requireArgValue(argc, argv, &i, arg);
+            float fval = 0.0f;
+            if(!val || !parseFloatRange(val, 0.25f, 4.0f, &fval)){
+                fprintf(stderr, "Error: Invalid char ratio for '%s' (expected 0.25..4.0).\n", arg);
+                return APP_ERR_CLI;
+            }
+            config->charRatio = fval;
+            hasConvertOnlyOpts = true;
+        }
+        else if(strcmp(arg, "--bg") == 0 || strcmp(arg, "--background") == 0){
+            const char *val = requireArgValue(argc, argv, &i, arg);
+            if(!val || !parseHexColor(val, config->bgRgb)){
+                fprintf(stderr, "Error: Invalid color for '%s' (expected 6 hex digits RRGGBB).\n", arg);
+                return APP_ERR_CLI;
+            }
+            hasConvertOnlyOpts = true;
+        }
+        else if(strcmp(arg, "--charset") == 0 || strcmp(arg, "--ramp") == 0){
+            const char *val = requireArgValue(argc, argv, &i, arg);
+            if(!val || !isValidCharset(val)){
+                fprintf(stderr, "Error: Invalid charset for '%s' (min 2 printable ASCII chars).\n", arg);
+                return APP_ERR_CLI;
+            }
+            config->charset = val;
+            hasConvertOnlyOpts = true;
+        }
+        else if(strcmp(arg, "--frame") == 0){
+            const char *val = requireArgValue(argc, argv, &i, arg);
+            long long num = 0;
+            if(!val || !parseLongLongRange(val, 0, (long long)UINT32_MAX, &num)){
+                fprintf(stderr, "Error: Invalid frame index for '%s' (expected 0..4294967295).\n", arg);
+                return APP_ERR_CLI;
+            }
+            config->frameIndex = (uint32_t)num;
+            config->frameSet = true;
+            hasConvertOnlyOpts = true;
+        }
+        else if(strcmp(arg, "--loop") == 0){
+            const char *val = requireArgValue(argc, argv, &i, arg);
+            long long num = 0;
+            if(!val || !parseLongLongRange(val, 0, INT_MAX, &num)){
+                fprintf(stderr, "Error: Invalid loop count for '%s' (expected >= 0).\n", arg);
+                return APP_ERR_CLI;
+            }
+            config->loopCount = (int)num;
+            hasLoopOpt = true;
+        }
+        else{
+            fprintf(stderr, "Error: Unknown argument '%s'.\n", arg);
+            return APP_ERR_CLI;
+        }
+    }
+
+    return validateConfig(config, hasConvertOnlyOpts, hasLoopOpt);
+}
