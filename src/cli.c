@@ -280,3 +280,78 @@ static bool setMode(CliConfig *config, CliMode newMode){
     config->mode = newMode;
     return true;
 }
+
+static const char *requireArgValue(int argc, char *argv[], int *idx, const char *flag){
+    if(*idx + 1 >= argc){
+        fprintf(stderr, "Error: Missing value for '%s'.\n", flag);
+        return NULL;
+    }
+
+    (*idx)++;
+    return argv[*idx];
+}
+
+static AppStatus validateConfig(CliConfig *config, bool hasConvertOnlyOpts, bool hasLoopOpt){
+    if(config->mode == MODE_HELP){
+        return APP_OK;
+    }
+    if(config->mode == MODE_NONE){
+        fprintf(stderr, "Error: No mode specified. Use -i/-o, -d, --inspect, or --help.\n");
+        return APP_ERR_CLI;
+    }
+
+    if(config->mode == MODE_CONVERT){
+        if(!config->inputPath || !config->outputPath){
+            fprintf(stderr, "Error: Convert mode requires both -i <input> and -o <output>.\n");
+            return APP_ERR_CLI;
+        }
+        if(hasLoopOpt){
+            fprintf(stderr, "Error: --loop is only valid in -d/--display mode.\n");
+            return APP_ERR_CLI;
+        }
+        if(config->scaleSet && (config->widthSet || config->heightSet)){
+            fprintf(stderr, "Error: -s/--scale cannot be combined with -w/--width or -h/--height.\n");
+            return APP_ERR_CLI;
+        }
+
+        config->inputFormat = detectInputFormatFromPath(config->inputPath);
+        if(config->inputFormat == INPUT_UNKNOWN){
+            fprintf(stderr, "Error: Unsupported input format for '%s' (expected .jpg, .jpeg, .png, .gif, .mp4, or .asca).\n",
+                    config->inputPath);
+            return APP_ERR_CLI;
+        }
+
+        if(config->outputFormat == FORMAT_AUTO){
+            config->outputFormat = detectOutputFormatFromPath(config->outputPath);
+        }
+        if(config->outputFormat == FORMAT_AUTO){
+            fprintf(stderr, "Error: Cannot determine output format from '%s'. Use .asca/.bmp/.gif or -f.\n",
+                    config->outputPath);
+            return APP_ERR_CLI;
+        }
+        if(config->inputFormat == INPUT_ASCA && config->outputFormat == FORMAT_ASCA){
+            fprintf(stderr, "Error: Input is already .asca; output format must be bmp or gif.\n");
+            return APP_ERR_CLI;
+        }
+
+        return APP_OK;
+    }
+
+    if(config->mode == MODE_DISPLAY){
+        if(hasConvertOnlyOpts){
+            fprintf(stderr, "Error: Convert-only options cannot be used with -d/--display.\n");
+            return APP_ERR_CLI;
+        }
+        return APP_OK;
+    }
+
+    if(config->mode == MODE_INSPECT){
+        if(hasConvertOnlyOpts || hasLoopOpt || config->fpsSet){
+            fprintf(stderr, "Error: Extra options cannot be used with --inspect.\n");
+            return APP_ERR_CLI;
+        }
+        return APP_OK;
+    }
+
+    return APP_ERR_CLI;
+}
