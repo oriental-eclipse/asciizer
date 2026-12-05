@@ -193,3 +193,40 @@ static bool parseHexColor(const char *str, uint8_t outRgb[3]){
     return true;
 }
 
+static bool isValidCharset(const char *str){
+    if(!str){
+        return false;
+    }
+
+    size_t len = 0;
+    while(str[len] != '\0'){
+        unsigned char ch = (unsigned char)str[len];
+        if(ch < 0x20 || ch > 0x7E){
+            return false;
+        }
+        len++;
+    }
+
+    return len >= 2;
+}
+
+static bool parseOutputFormat(const char *str, OutputFormat *outFormat){
+    if(!str || !outFormat){
+        return false;
+    }
+
+    if(strEqualsIgnoreCase(str, "asca")){
+        *outFormat = FORMAT_ASCA;
+        return true;
+    }
+    if(strEqualsIgnoreCase(str, "bmp")){
+        *outFormat = FORMAT_BMP;
+        return true;
+    }
+    if(strEqualsIgnoreCase(str, "gif")){
+        *outFormat = FORMAT_GIF;
+        return true;
+    }
+
+    return false;
+}
