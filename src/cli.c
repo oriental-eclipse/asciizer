@@ -141,3 +141,54 @@ static bool parseLongLongRange(const char *str, long long minVal, long long maxV
     *outVal = val;
     return true;
 }
+
+static bool parseFloatRange(const char *str, float minVal, float maxVal, float *outVal){
+    if(!str || !outVal || str[0] == '\0' || isspace((unsigned char)str[0])){
+        return false;
+    }
+
+    errno = 0;
+    char *endPtr = NULL;
+    double val = strtod(str, &endPtr);
+
+    if(errno != 0 || endPtr == str || *endPtr != '\0' || !isfinite(val)){
+        return false;
+    }
+    if(val < (double)minVal || val > (double)maxVal){
+        return false;
+    }
+
+    *outVal = (float)val;
+    return true;
+}
+
+static int hexDigitValue(char c){
+    if(c >= '0' && c <= '9'){
+        return c - '0';
+    }
+    if(c >= 'a' && c <= 'f'){
+        return 10 + (c - 'a');
+    }
+    if(c >= 'A' && c <= 'F'){
+        return 10 + (c - 'A');
+    }
+    return -1;
+}
+
+static bool parseHexColor(const char *str, uint8_t outRgb[3]){
+    if(!str || !outRgb || strlen(str) != 6){
+        return false;
+    }
+
+    for(int i = 0; i < 3; i++){
+        int hi = hexDigitValue(str[i * 2]);
+        int lo = hexDigitValue(str[i * 2 + 1]);
+
+        if(hi < 0 || lo < 0){
+            return false;
+        }
+        outRgb[i] = (uint8_t)((hi << 4) | lo);
+    }
+
+    return true;
+}
