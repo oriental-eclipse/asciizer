@@ -192,3 +192,4 @@ static bool parseHexColor(const char *str, uint8_t outRgb[3]){
 
     return true;
 }
+
