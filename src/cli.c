@@ -70,3 +70,19 @@ void cliPrintUsage(const char *progName){
     printf("  -r, --fps <0.1..120.0>    Override animated playback FPS\n");
     printf("  --loop <count>            Playback loops; 0 = infinite (default: %d)\n", DEFAULT_LOOP_COUNT);
 }
+
+static bool strEqualsIgnoreCase(const char *a, const char *b){
+    if(!a || !b){
+        return false;
+    }
+
+    while(*a != '\0' && *b != '\0'){
+        if(tolower((unsigned char)*a) != tolower((unsigned char)*b)){
+            return false;
+        }
+        a++;
+        b++;
+    }
+
+    return *a == '\0' && *b == '\0';
+}
