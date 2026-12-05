@@ -230,3 +230,53 @@ static bool parseOutputFormat(const char *str, OutputFormat *outFormat){
 
     return false;
 }
+
+static InputFormat detectInputFormatFromPath(const char *path){
+    if(!path){
+        return INPUT_UNKNOWN;
+    }
+
+    const char *slashFwd = strrchr(path, '/');
+    const char *slashBack = strrchr(path, '\\');
+    const char *baseName = path;
+
+    if(slashFwd && slashFwd + 1 > baseName){
+        baseName = slashFwd + 1;
+    }
+    if(slashBack && slashBack + 1 > baseName){
+        baseName = slashBack + 1;
+    }
+
+    const char *dot = strrchr(baseName, '.');
+    if(!dot || dot == baseName){
+        return INPUT_UNKNOWN;
+    }
+
+    const char *ext = dot + 1;
+    if(strEqualsIgnoreCase(ext, "jpg") ||
+       strEqualsIgnoreCase(ext, "jpeg") ||
+       strEqualsIgnoreCase(ext, "png")){
+        return INPUT_IMAGE;
+    }
+    if(strEqualsIgnoreCase(ext, "gif")){
+        return INPUT_GIF;
+    }
+    if(strEqualsIgnoreCase(ext, "mp4")){
+        return INPUT_MP4;
+    }
+    if(strEqualsIgnoreCase(ext, "asca")){
+        return INPUT_ASCA;
+    }
+
+    return INPUT_UNKNOWN;
+}
+
+static bool setMode(CliConfig *config, CliMode newMode){
+    if(config->mode != MODE_NONE && config->mode != newMode){
+        fprintf(stderr, "Error: Modes (-i/-o, -d, --inspect) are mutually exclusive.\n");
+        return false;
+    }
+
+    config->mode = newMode;
+    return true;
+}
