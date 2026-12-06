@@ -14,6 +14,8 @@ set(ASCIIZER_SOURCES
     src/asca_format.c
     src/rasterizer.c
     src/bmp_writer.c
+    src/gif_writer.c
+    src/media_io.c
     src/player.c
 )
 
