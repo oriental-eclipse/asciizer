@@ -4,6 +4,7 @@
 #include "cli.h"
 #include "image.h"
 #include "rasterizer.h"
+#include "player.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -161,6 +162,15 @@ int main(int argc, char *argv[]){
         if(config.inputFormat == INPUT_ASCA && config.outputFormat == FORMAT_BMP){
             return (int)convertAscaToBmp(&config);
         }
+    }
+
+    if(config.mode == MODE_DISPLAY){
+        return (int)playerPlayAsca(config.inputPath,
+                                   config.loopCount,
+                                   config.fps,
+                                   config.fpsSet,
+                                   argc,
+                                   argv);
     }
 
     fprintf(stderr, "Error: Requested pipeline mode is not wired yet.\n");

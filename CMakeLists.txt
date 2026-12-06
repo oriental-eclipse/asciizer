@@ -14,7 +14,14 @@ set(ASCIIZER_SOURCES
     src/asca_format.c
     src/rasterizer.c
     src/bmp_writer.c
+    src/player.c
 )
+
+if(WIN32)
+    list(APPEND ASCIIZER_SOURCES src/platform_win32.c)
+else()
+    list(APPEND ASCIIZER_SOURCES src/platform_posix.c)
+endif()
 
 add_executable(asciizer ${ASCIIZER_SOURCES})
 
