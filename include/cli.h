@@ -11,7 +11,7 @@
 #define DEFAULT_EDGE_THRESHOLD 4.0f
 #define DEFAULT_CHAR_RATIO 2.0f
 #define DEFAULT_CHARSET " .-=+*x#$&X@"
-#define DEFAULT_LOOP_COUNT 1
+#define DEFAULT_LOOP_COUNT 0
 
 typedef enum{
     APP_OK = 0,
