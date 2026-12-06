@@ -12,6 +12,8 @@ set(ASCIIZER_SOURCES
     src/image.c
     src/ascii.c
     src/asca_format.c
+    src/rasterizer.c
+    src/bmp_writer.c
 )
 
 add_executable(asciizer ${ASCIIZER_SOURCES})
