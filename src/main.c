@@ -1,5 +1,6 @@
 #include "cli.h"
 #include "image.h"
+#include "ascii.h"
 
 #include <stdio.h>
 
@@ -30,11 +31,10 @@ static void printConfigSummary(const CliConfig *config){
     }
 }
 
-static AppStatus runDay1ImageTest(const CliConfig *config){
+static AppStatus runAsciiSmokeTest(const CliConfig *config){
     RgbImage src = {0};
     RgbImage scaled = {0};
-    GrayImage gray = {0};
-    SobelMap sobel = {0};
+    AsciiFrame frame = {0};
     AppStatus status = APP_OK;
 
     status = imageLoadStatic(config->inputPath, config->bgRgb, &src);
@@ -54,40 +54,20 @@ static AppStatus runDay1ImageTest(const CliConfig *config){
         goto cleanup;
     }
 
-    status = imageToGrayscale(&scaled, &gray);
+    status = asciiConvertFrame(&scaled, config, 0, &frame);
     if(status != APP_OK){
         goto cleanup;
     }
 
-    uint32_t totalCells = gray.width * gray.height;
-    double sumLum = 0.0;
-    for(uint32_t i = 0; i < totalCells; i++){
-        sumLum += (double)gray.data[i];
-    }
+    uint32_t sampleIdx = ((uint32_t)frame.height / 2) * frame.width + (frame.width / 2);
+    AsciiCell mid = frame.cells[sampleIdx];
 
-    uint32_t edgeCells = 0;
-    if(config->edgeThreshold < 4.0f){
-        status = imageComputeSobel(&gray, &sobel);
-        if(status != APP_OK){
-            goto cleanup;
-        }
-
-        float threshSq = config->edgeThreshold * config->edgeThreshold;
-        for(uint32_t i = 0; i < totalCells; i++){
-            float magSq = sobel.gx[i] * sobel.gx[i] + sobel.gy[i] * sobel.gy[i];
-            if(magSq >= threshSq){
-                edgeCells++;
-            }
-        }
-    }
-
-    printf("  loaded=%ux%u -> grid=%ux%u avgLum=%.3f edges=%u\n",
-           src.width, src.height, scaled.width, scaled.height,
-           sumLum / (double)totalCells, edgeCells);
+    printf("  frame=%ux%u bpp=%u midCell='%c' rgb=(%u,%u,%u) idx=%u\n",
+           frame.width, frame.height, frame.bpp,
+           (char)mid.ch, mid.r, mid.g, mid.b, mid.colorIndex);
 
 cleanup:
-    imageFreeSobel(&sobel);
-    imageFreeGray(&gray);
+    asciiFreeFrame(&frame);
     imageFreeRgb(&scaled);
     imageFreeRgb(&src);
     return status;
@@ -111,7 +91,7 @@ int main(int argc, char *argv[]){
     printConfigSummary(&config);
 
     if(config.mode == MODE_CONVERT && config.inputFormat == INPUT_IMAGE){
-        status = runDay1ImageTest(&config);
+        status = runAsciiSmokeTest(&config);
         return (int)status;
     }
 
