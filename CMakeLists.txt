@@ -11,6 +11,7 @@ set(ASCIIZER_SOURCES
     src/third_party_impl.c
     src/image.c
     src/ascii.c
+    src/asca_format.c
 )
 
 add_executable(asciizer ${ASCIIZER_SOURCES})

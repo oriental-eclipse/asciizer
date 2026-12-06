@@ -1,40 +1,16 @@
+#include "asca_format.h"
+#include "ascii.h"
 #include "cli.h"
 #include "image.h"
-#include "ascii.h"
 
 #include <stdio.h>
+#include <string.h>
 
-static void printConfigSummary(const CliConfig *config){
-    if(config->mode == MODE_CONVERT){
-        printf("[CONVERT] %s -> %s (format=%s)\n",
-               config->inputPath, config->outputPath,
-               cliOutputFormatName(config->outputFormat));
-
-        if(config->scaleSet){
-            printf("  scale=%.3f", config->scale);
-        }
-        else{
-            printf("  width=%u height=%u", config->width, config->height);
-        }
-
-        printf(" bpp=%u fps=%.1f edge=%.2f ratio=%.2f bg=#%02X%02X%02X\n",
-               config->bpp, config->fps, config->edgeThreshold, config->charRatio,
-               config->bgRgb[0], config->bgRgb[1], config->bgRgb[2]);
-    }
-    else if(config->mode == MODE_DISPLAY){
-        printf("[DISPLAY] %s (loop=%d, fps=%.1f, fpsOverride=%s)\n",
-               config->inputPath, config->loopCount, config->fps,
-               config->fpsSet ? "yes" : "no");
-    }
-    else if(config->mode == MODE_INSPECT){
-        printf("[INSPECT] %s\n", config->inputPath);
-    }
-}
-
-static AppStatus runAsciiSmokeTest(const CliConfig *config){
+static AppStatus convertStaticImageToAsca(const CliConfig *config){
     RgbImage src = {0};
     RgbImage scaled = {0};
     AsciiFrame frame = {0};
+    AscaWriter writer = {0};
     AppStatus status = APP_OK;
 
     status = imageLoadStatic(config->inputPath, config->bgRgb, &src);
@@ -59,14 +35,29 @@ static AppStatus runAsciiSmokeTest(const CliConfig *config){
         goto cleanup;
     }
 
-    uint32_t sampleIdx = ((uint32_t)frame.height / 2) * frame.width + (frame.width / 2);
-    AsciiCell mid = frame.cells[sampleIdx];
+    AscaHeader hdr = {0};
+    hdr.version = ASCA_VERSION;
+    hdr.flags = (config->bpp == 24) ? ASCA_FLAG_TRUECOLOR : 0u;
+    hdr.width = frame.width;
+    hdr.height = frame.height;
+    hdr.fpsX100 = 0;
+    memcpy(hdr.bgRgb, config->bgRgb, 3);
+    hdr.fontHint = (config->charRatio <= 1.25f) ? ASCA_FONT_HINT_8X8 : ASCA_FONT_HINT_8X16;
 
-    printf("  frame=%ux%u bpp=%u midCell='%c' rgb=(%u,%u,%u) idx=%u\n",
-           frame.width, frame.height, frame.bpp,
-           (char)mid.ch, mid.r, mid.g, mid.b, mid.colorIndex);
+    status = ascaWriterOpen(config->outputPath, &hdr, &writer);
+    if(status != APP_OK){
+        goto cleanup;
+    }
+
+    status = ascaWriterWriteFrame(&writer, &frame);
+    if(status != APP_OK){
+        goto cleanup;
+    }
+
+    status = ascaWriterFinish(&writer);
 
 cleanup:
+    ascaWriterAbort(&writer);
     asciiFreeFrame(&frame);
     imageFreeRgb(&scaled);
     imageFreeRgb(&src);
@@ -88,12 +79,16 @@ int main(int argc, char *argv[]){
         return APP_OK;
     }
 
-    printConfigSummary(&config);
-
-    if(config.mode == MODE_CONVERT && config.inputFormat == INPUT_IMAGE){
-        status = runAsciiSmokeTest(&config);
-        return (int)status;
+    if(config.mode == MODE_INSPECT){
+        return (int)ascaInspectFile(config.inputPath);
     }
 
-    return APP_OK;
+    if(config.mode == MODE_CONVERT &&
+       config.inputFormat == INPUT_IMAGE &&
+       config.outputFormat == FORMAT_ASCA){
+        return (int)convertStaticImageToAsca(&config);
+    }
+
+    fprintf(stderr, "Error: Requested pipeline mode is not wired yet.\n");
+    return APP_ERR_CLI;
 }
