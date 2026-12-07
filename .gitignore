@@ -2,6 +2,9 @@
 build-linux/
 build-win/
 build/
+build-valgrind/
+build-release/
+dist/
 
 # Binaries & object files
 *.o
@@ -9,10 +12,14 @@ build/
 *.exe
 *.out
 
-# Generated test outputs
+# Test related
+tests/tmp_*/
+tests/sample_assets/*.mp4
+tests/sample_assets/*.gif
 tests/out_*
 *.asca
 *.bmp
+*.gif
 
 # Editor / OS
 .vscode/
