@@ -36,7 +36,7 @@ This project was originally inspired by [ascii-view](https://github.com/gouwsxan
 - **Edge-Aware Glyphs:** Optional 3x3 Sobel convolution that replaces density characters with directional strokes (`|`, `/`, `_`, `\`) along high-gradient edges.
 - **Terminal Playback (`-d`):** Auto-detects static vs. animated `.asca`, spawns an auto-sized dedicated console window on Windows and GUI Linux (with automatic inline fallback), and plays animations with delta-color ANSI buffering and drift-compensated frame timing.
 - **Zero-Install Portability:** All non-MP4 features compile into a single ~250 KB native binary with zero runtime dependencies. For `.mp4` inputs, `asciizer` checks its own executable directory for `ffmpeg` before falling back to `PATH`.
-- **Minimal External Code:** Only a single public-domain header (`stb_image.h`) is vendored for JPEG/PNG/GIF decoding. Everything else—CLI parser, downscaler, Sobel filter, HSV/xterm-256 math, `.asca` codec, 8x16 bitmap font rasterizer, 24-bit BMP writer, GIF89a LZW encoder, terminal player, and Win32/POSIX OS layer—is written from scratch in ISO C11.
+- **Minimal External Code:** Only a single public-domain header (`stb_image.h`) is vendored for JPEG/PNG/GIF decoding. Everything else, CLI parser, downscaler, Sobel filter, HSV/xterm-256 math, `.asca` codec, 8x16 bitmap font rasterizer, 24-bit BMP writer, GIF89a LZW encoder, terminal player, and Win32/POSIX OS layer, is written from scratch in ISO C11.
 
 ---
 
@@ -425,10 +425,10 @@ Two automated scripts verify correctness, malformed-input resilience, memory saf
 97 automated test cases verified with **97 passed, 0 failed**:
 
 - **Valid Pipelines & Cross-Platform Interop (16 cases):** `1x1` PNG, extreme `1000x2` aspect ratio PNG, semi-transparent RGBA PNG with custom `--bg`, JPG, resampled animated GIF, MP4 with spaces/parentheses in the filename, `.asca -> .gif`, `--frame` extraction, piped `-d`, and cross-verification where `asciizer.exe` (Windows) inspects and exports `.asca` files created on Linux.
-- **CLI Validation — Exit Code `1` (18 cases):** Missing arguments, unknown flags, conflicting `-w`/`-s`, out-of-bounds width/bpp/edge/fps, invalid hex `--bg`, 1-char `--charset`, `.asca -> .asca` rejection, missing `--frame` on animated-to-BMP, and out-of-range `--frame`.
-- **Malformed Media & Fuzz Fixtures — Exit Code `2` (48 cases):** Empty, truncated, text-stuffed, and scan-corrupted `.jpg`, `.png`, and `.gif` files; `.mp3` files passed raw or disguised as `.jpg`/`.gif`/`.asca`; and 14 mutated `.asca` binaries (bad magic, unsupported version, unknown flags, custom-palette + truecolor flag conflict, zero/oversized dimensions, zero frames, static multi-frame mismatch, invalid font hint, truncated payload, trailing garbage bytes, and invalid frame flags).
-- **FFmpeg & Stream Errors — Exit Code `4` (3 cases):** Empty `PATH` (missing `ffmpeg`), audio-only `.mp4` with no video stream, and `.mp3` disguised as `.mp4`.
-- **OOM & Signal Handling — Exit Codes `3` and `5` (2 cases):** Virtual memory limit (`ulimit -v`) triggering clean `APP_ERR_MEM` exit `3`, and `SIGINT` during infinite `-d` playback exiting cleanly with `5`.
+- **CLI Validation ,  Exit Code `1` (18 cases):** Missing arguments, unknown flags, conflicting `-w`/`-s`, out-of-bounds width/bpp/edge/fps, invalid hex `--bg`, 1-char `--charset`, `.asca -> .asca` rejection, missing `--frame` on animated-to-BMP, and out-of-range `--frame`.
+- **Malformed Media & Fuzz Fixtures ,  Exit Code `2` (48 cases):** Empty, truncated, text-stuffed, and scan-corrupted `.jpg`, `.png`, and `.gif` files; `.mp3` files passed raw or disguised as `.jpg`/`.gif`/`.asca`; and 14 mutated `.asca` binaries (bad magic, unsupported version, unknown flags, custom-palette + truecolor flag conflict, zero/oversized dimensions, zero frames, static multi-frame mismatch, invalid font hint, truncated payload, trailing garbage bytes, and invalid frame flags).
+- **FFmpeg & Stream Errors ,  Exit Code `4` (3 cases):** Empty `PATH` (missing `ffmpeg`), audio-only `.mp4` with no video stream, and `.mp3` disguised as `.mp4`.
+- **OOM & Signal Handling ,  Exit Codes `3` and `5` (2 cases):** Virtual memory limit (`ulimit -v`) triggering clean `APP_ERR_MEM` exit `3`, and `SIGINT` during infinite `-d` playback exiting cleanly with `5`.
 - **Valgrind Memcheck Sweep (11 cases):** Full `--leak-check=full --show-leak-kinds=definite,indirect,possible --track-origins=yes` across static PNG, animated GIF, MP4 streaming, GIF89a export, `--inspect`, `-d` playback, and error/cleanup paths (truncated JPG, malformed GIF, corrupt `.asca` frame flags, audio-only MP4). Result: **0 leaks, 0 invalid reads/writes, 0 uninitialized value errors**.
 
 ### Release (`-O3`) Stress Benchmarks
@@ -445,7 +445,7 @@ Measured on WSL2 Ubuntu (`x86_64`, Release `-O3` build):
 
 ### Constant-Memory Video Streaming Proof (`valgrind --tool=massif`)
 
-Profiling `asciizer` directly during 1080p MP4 streaming confirms a completely flat heap plateau from frame 1 through completion—no decoded frames accumulate in RAM regardless of video duration:
+Profiling `asciizer` directly during 1080p MP4 streaming confirms a completely flat heap plateau from frame 1 through completion, no decoded frames accumulate in RAM regardless of video duration:
 
 ```text
     MB
